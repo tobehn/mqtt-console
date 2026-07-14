@@ -34,6 +34,7 @@ func TestAddAndFlatten(t *testing.T) {
 		t.Errorf("Topics = %d, want 3", s.Topics())
 	}
 
+	s.SetExpandedAll(true)
 	got := paths(s.Flatten(""))
 	want := []string{"home", "home/hall", "home/hall/temp", "home/kitchen", "home/kitchen/humidity", "home/kitchen/temp"}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
@@ -57,11 +58,33 @@ func TestCollapseHidesChildren(t *testing.T) {
 	s := New()
 	s.Add(msg("a/b/c", "1"))
 	s.Add(msg("a/d", "2"))
+	s.SetExpandedAll(true)
 	s.Get("a/b").Expanded = false
 	got := paths(s.Flatten(""))
 	want := []string{"a", "a/b", "a/d"}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("Flatten = %v, want %v", got, want)
+	}
+}
+
+func TestNewNodesCollapsedByDefault(t *testing.T) {
+	s := New()
+	s.Add(msg("a/b/c", "1"))
+
+	// Only the top level is visible; descendants stay hidden until expanded.
+	if got, want := paths(s.Flatten("")), []string{"a"}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("Flatten = %v, want %v", got, want)
+	}
+
+	// Expanding one node reveals only its direct children (one level at a time).
+	s.Get("a").Expanded = true
+	if got, want := paths(s.Flatten("")), []string{"a", "a/b"}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("Flatten after expanding a = %v, want %v", got, want)
+	}
+
+	s.Get("a/b").Expanded = true
+	if got, want := paths(s.Flatten("")), []string{"a", "a/b", "a/b/c"}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("Flatten after expanding a/b = %v, want %v", got, want)
 	}
 }
 
@@ -106,6 +129,7 @@ func TestPrune(t *testing.T) {
 	s.Add(msg("a/b/c", "1"))
 	s.Add(msg("a/b/d", "2"))
 	s.Add(msg("a/e", "3"))
+	s.SetExpandedAll(true)
 	s.Prune(s.Get("a/b"))
 
 	if s.Get("a/b") != nil {

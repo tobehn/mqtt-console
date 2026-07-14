@@ -189,7 +189,7 @@ func (s *Store) ensure(topic string) *Node {
 		if !ok {
 			child = &Node{
 				Name: seg, Path: path, Parent: node, Depth: node.Depth + 1,
-				Expanded: true, children: map[string]*Node{},
+				Expanded: false, children: map[string]*Node{},
 			}
 			node.children[seg] = child
 			node.insertSorted(child)
